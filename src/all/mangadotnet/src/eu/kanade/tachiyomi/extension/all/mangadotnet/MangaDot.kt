@@ -555,13 +555,17 @@ abstract class MangaDot :
                             name = "Volume ${(volume.volume ?: 0f).toString().removeSuffix(".0")}",
                         ).apply {
                             chapterNumber = 0f
+                            val groupsString = volume.groups.map { it.name }.filter { it.isNotBlank() }.ifEmpty {
+                                listOfNotNull((volume.group ?: volume.scanlator)?.takeIf { it.isNotBlank() })
+                            }.joinToString().takeIf { it.isNotBlank() }
+
                             scanlators = listOfNotNull(
-                                listOfNotNull(
-                                    if (lang == "all") volume.language?.let { getLanguageName(it) } else null,
-                                    volume.groups.map { it.name }.ifEmpty {
-                                        listOfNotNull((volume.group ?: volume.scanlator)?.takeIf { it.isNotBlank() })
-                                    }.joinToString().takeIf { it.isNotBlank() },
-                                ).joinToString(" - ").ifEmpty { null },
+                                if (lang == "all") {
+                                    val langName = volume.language?.let { getLanguageName(it) }
+                                    listOfNotNull(langName, groupsString).joinToString(" - ").takeIf { it.isNotBlank() }
+                                } else {
+                                    groupsString
+                                },
                             )
                             dateUpload = Instant.tryParse(volume.date?.replace(" ", "T"))
                             thumbnail = volume.coverUrl?.let { cover ->
@@ -666,13 +670,17 @@ abstract class MangaDot :
                     },
                 ).apply {
                     chapterNumber = chapter.number ?: 0f
+                    val groupsString = chapter.groups.map { it.name }.filter { it.isNotBlank() }.ifEmpty {
+                        listOfNotNull((chapter.group ?: chapter.scanlator)?.takeIf { it.isNotBlank() })
+                    }.joinToString().takeIf { it.isNotBlank() }
+
                     scanlators = listOfNotNull(
-                        listOfNotNull(
-                            if (lang == "all") chapter.language?.let { getLanguageName(it) } else null,
-                            chapter.groups.map { it.name }.ifEmpty {
-                                listOfNotNull((chapter.group ?: chapter.scanlator)?.takeIf { it.isNotBlank() })
-                            }.joinToString().takeIf { it.isNotBlank() },
-                        ).joinToString(" - ").ifEmpty { null },
+                        if (lang == "all") {
+                            val langName = chapter.language?.let { getLanguageName(it) }
+                            listOfNotNull(langName, groupsString).joinToString(" - ").takeIf { it.isNotBlank() }
+                        } else {
+                            groupsString
+                        },
                     )
                     dateUpload = Instant.tryParse(chapter.date?.replace(" ", "T"))
                 }
@@ -741,6 +749,7 @@ abstract class MangaDot :
         val referer = page.url.substringBeforeLast("#")
         return Request.Builder()
             .url(page.imageUrl!!)
+            .headers(headers)
             .fetch(Fetch.IMAGE.from(referer))
             .cacheControl(DEFAULT_CACHE_CONTROL)
             .build()
